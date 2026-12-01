@@ -1760,7 +1760,7 @@
             <div class="small muted">${fmtSize(a.size_bytes)} · ${esc(userName(a.uploaded_by))} · ${relTime(a.created_at)}</div>
             <div class="att-acts">
               <button data-act="download-att" data-id="${a.id}">Baixar</button>
-              ${canManage() ? `<button data-act="delete-att" data-id="${a.id}">Excluir</button>` : ''}
+              ${canEdit() ? `<button data-act="delete-att" data-id="${a.id}">Excluir</button>` : ''}
             </div>
           </div>
         </div>`;
@@ -3175,7 +3175,8 @@
       const a = S.cd.attachments.find((x) => x.id === el.dataset.id);
       if (!a) return;
       if (!(await confirmDialog(`Excluir o anexo <b>${esc(a.file_name)}</b>? O arquivo será apagado definitivamente.`, { confirmText: 'Excluir', danger: true }))) return;
-      await q(sb.from('attachments').delete().eq('id', a.id));
+      const gone = await q(sb.from('attachments').delete().eq('id', a.id).select('id'));
+      if (!gone || !gone.length) return toast('Você não tem permissão para excluir este anexo. Peça a um editor ou ao dono do quadro.', true);
       try { await removeStoredFiles([a.storage_path]); } catch (e) { console.warn(e); }
       toast('Anexo excluído.');
       await afterCardChange();
